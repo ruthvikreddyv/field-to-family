@@ -325,3 +325,45 @@ legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
 .c-btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1.2; }
 .contact-card div { align-items: center; }
 .hero-sec { padding: 11px 16px; font-size: 14.5px; } .hero-cta { padding: 12px 20px; }
+
+
+/* Depth is confined to decorative layers so controls retain their hit areas. */
+body{isolation:isolate}
+body::before,body::after{content:"";pointer-events:none;position:fixed;z-index:-1;inset:0}
+body::before{background:radial-gradient(ellipse at 8% 16%,#d9ebc3,transparent 49%),radial-gradient(ellipse at 94% 75%,#ffe2b4,transparent 48%),#fff7e7}
+body::after{background-image:repeating-radial-gradient(ellipse at 20% 40%,transparent 0 16px,#85a04b15 17px 18px);background-size:115% 120%;mask-image:linear-gradient(105deg,#000,transparent 50%,#000)}
+:is(.ad-card,.ad-order,.drawer,.list section){box-shadow:inset 0 1px #ffffff22,0 3px 0 #85a04b20,0 15px 35px -21px #00132977}
+@media(prefers-reduced-motion:no-preference){
+ body::before{background-size:113% 116%;animation:ambientDrift 18s ease-in-out infinite alternate}
+ body::after{animation:latticeDrift 28s ease-in-out infinite alternate}
+ @keyframes ambientDrift{to{background-position:100% 92%}}
+ @keyframes latticeDrift{to{background-position:64px 32px}}
+ @keyframes settleIn{from{opacity:.45;translate:0 10px}}
+ @keyframes floatBadge{to{transform:perspective(430px) translateY(-5px) rotateX(8deg) rotateY(21deg) rotateZ(5deg)}}
+ @media(hover:hover){:is(.ad-card,.ad-order,.drawer,.list section):hover{box-shadow:inset 0 1px #ffffff38,0 4px 0 #85a04b44,0 18px 44px -20px #00132966}}
+}
+@media print{body::before,body::after{display:none}}
+
+.hero{background:radial-gradient(ellipse at 77% 15%,#577943,transparent 55%),linear-gradient(112deg,#163827,#2e5835);background-size:125% 125%}
+.hero-art{perspective:740px}
+.hero-art::before{content:"";position:absolute;inset:22% 10% 4%;background:radial-gradient(ellipse,#ffd98e70,transparent 70%);border-radius:50%;box-shadow:0 0 0 1px #fff2,0 0 0 20px #fafab010;transform:rotate(-9deg)}
+.list section{background:#fffdf7ed;border:1px solid #e2d6bc;border-radius:21px;padding:14px;margin-block:19px}
+.drawer{background:linear-gradient(145deg,#edf6df,#fffdf9 42%)}
+.d-head,.ad-bar{background:linear-gradient(105deg,#fff8e5,#e1f1cc)}
+@media(prefers-reduced-motion:no-preference){
+ .hero{animation:ambientDrift 12s ease-in-out infinite alternate}
+ .thumb,.float-veg,.ad-order{transition:rotate .38s,scale .38s,translate .38s}
+ .ad-card,.ad-main,.d-body{animation:settleIn .38s ease-out}
+ @media(hover:hover){.row:hover .thumb,.float-veg:hover{rotate:-8deg;scale:1.11}.ad-order:hover{translate:0 -3px}}
+}
+@media(max-width:460px){.list section{padding:8px}.list .row{gap:6px}}
+
+:is(.ad-card h1,.d-head h2)::before{
+ content:"";display:inline-block;vertical-align:middle;flex:none;
+ width:38px;height:38px;margin:5px 16px 10px 3px;border-radius:26%;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M12%2053Q13%2014%2053%2010Q58%2053%2012%2053M11%2054L42%2023%22%20stroke%3D%22%23254522%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%2F%3E%3C%2Fsvg%3E") center/86% no-repeat,linear-gradient(145deg,#ffffffa8,transparent 58%,#0001),#cde396;
+ box-shadow:inset 1px 2px 1px #fffb,0 3px #cde396,0 6px #25452288,0 10px 14px #07182926;
+ transform:perspective(430px) rotateY(-20deg) rotateZ(-9deg);pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference){:is(.ad-card h1,.d-head h2)::before{animation:floatBadge 4.6s ease-in-out infinite alternate}}
+@media(max-width:540px){:is(.ad-card h1,.d-head h2)::before{width:35px;height:35px;margin-right:10px}}
