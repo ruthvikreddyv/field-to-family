@@ -367,3 +367,19 @@ body::after{background-image:repeating-radial-gradient(ellipse at 20% 40%,transp
 }
 @media(prefers-reduced-motion:no-preference){:is(.ad-card h1,.d-head h2)::before{animation:floatBadge 4.6s ease-in-out infinite alternate}}
 @media(max-width:540px){:is(.ad-card h1,.d-head h2)::before{width:35px;height:35px;margin-right:10px}}
+
+@media(prefers-reduced-motion:no-preference){
+ :is(.produce-pick a,.list section){animation:panelFlow .54s cubic-bezier(.2,.8,.3,1) backwards;transition:translate .28s,box-shadow .28s}
+ :is(.produce-pick a,.list section):nth-child(2){animation-delay:.065s}
+ :is(.produce-pick a,.list section):nth-child(3){animation-delay:.13s}
+ :is(.produce-pick a,.list section):nth-child(n+4){animation-delay:.2s}
+ :is(.produce-pick a,.list section):is(:hover,:focus-visible){translate:0 -3px;box-shadow:0 14px 30px #06163624}
+ @keyframes panelFlow{from{opacity:.2;transform:perspective(770px) rotateX(-12deg) translateY(16px)}}
+}
+
+.produce-pick{display:flex;align-items:center;gap:12px;margin-top:20px;position:relative;z-index:2;flex-wrap:wrap}
+.produce-pick a,.produce-pick button{color:white;background:#061b1a60;border:1px solid #fff6;border-radius:34px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;min-width:44px;cursor:pointer;font-weight:650;text-decoration:none}
+.produce-pick a{padding:5px 16px 5px 5px;max-width:68%;font-size:14px;text-align:left}
+.produce-pick img{border-radius:50%;object-fit:cover;background:white}
+.produce-pick button:hover{background:#fbc672;color:#19372b}
+@media(max-width:480px){.produce-pick{gap:6px}.produce-pick a{max-width:60%;overflow-wrap:anywhere}}

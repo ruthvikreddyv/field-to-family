@@ -47,6 +47,7 @@ export default function Home() {
   const [cart, setCart] = useState({});
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
+  const [feature,setFeature]=useState(0);
   const [activeCat, setActiveCat] = useState("All");
   const [drawer, setDrawer] = useState(false);
   const [step, setStep] = useState("basket"); // basket | details | review | done
@@ -107,6 +108,9 @@ export default function Home() {
     [products, diet]
   );
 
+  const showcase=dietProducts.filter(p=>!isNonVeg(p)).slice(0,8);
+  const pick=showcase[feature%Math.max(1,showcase.length)];
+  const colors=["#1a5339","#843b22","#513370","#22525c"];
   const categories = useMemo(() => {
     const seen = [];
     dietProducts.forEach((p) => { if (!seen.includes(p.category)) seen.push(p.category); });
@@ -237,7 +241,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="hero">
+      <section className="hero" style={pick?{backgroundImage:"radial-gradient(ellipse at 78% 25%, #ffffff25, transparent 55%),linear-gradient(115deg,#10312c,"+colors[feature%4]+")"}:undefined}>
         <div className="hero-in">
           <div className="hero-copy">
             <h1>Fresh from the farm to your kitchen.</h1>
@@ -248,6 +252,11 @@ export default function Home() {
               <span>Free delivery above ₹{CONFIG.freeDeliveryAbove}</span>
             </div>
             <div className="hero-btns"><a className="hero-cta" href="#veg">Start your order</a><a className="hero-sec" href="#contact">Bulk orders &amp; queries</a></div>
+          {pick && <div className="produce-pick">
+              <button aria-label="Previous vegetable" onClick={()=>setFeature((feature+showcase.length-1)%showcase.length)}>←</button>
+              <a href="#veg" onClick={()=>{setQuery(pick.name);setActiveCat("All")}} key={pick.id}>{pick.image?<img src={pick.image} alt="" width="48" height="48"/>:<VegArt id={pick.id} name={pick.name} size={44}/>}{pick.name} ↗</a>
+              <button aria-label="Next vegetable" onClick={()=>setFeature((feature+1)%showcase.length)}>→</button>
+            </div>}
           </div>
           <div className="hero-art" aria-hidden="true">
             {["tomato", "carrot", "cauliflower", "capsicum", "spinach"].map((id, i) => (
