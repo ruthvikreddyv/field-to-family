@@ -230,7 +230,7 @@ export default function Home() {
     <>
       <Fx />
       <div className={"toast" + (toast ? " show" : "")} role="status" aria-live="polite">{toast}</div>
-      <header className="top">
+      <div className="rv-bar"><span>Ruthvik Reddy</span><a href="https://ruthvik-portfolio-gules.vercel.app/#projects" target="_blank" rel="noopener noreferrer">Portfolio <span aria-hidden="true">↗</span></a></div><header className="top">
         <div className="top-in">
           <div className="brand">Field to Family <span className="pill">{CONFIG.city}</span></div>
           <button className="basket-btn" onClick={openDrawer} aria-label="Open basket">
@@ -244,8 +244,8 @@ export default function Home() {
       <section className="hero" style={pick?{backgroundImage:"radial-gradient(ellipse at 78% 25%, #ffffff25, transparent 55%),linear-gradient(115deg,#10312c,"+colors[feature%4]+")"}:undefined}>
         <div className="hero-in">
           <div className="hero-copy">
-            <h1>Fresh from the farm to your kitchen.</h1>
-            <p>Pick your vegetables, tap send, and your order reaches us on WhatsApp. Everything listed was harvested for today&apos;s delivery.</p>
+            <h1>What’s cooking today?</h1>
+            <p>Choose vegetables for your next meal. Check your basket and send the list to the farm on WhatsApp.</p>
             <div className="facts">
               <span>Delivering in {CONFIG.city} only</span>
               <span>Min order ₹{CONFIG.minOrder}</span>
@@ -258,11 +258,12 @@ export default function Home() {
               <button aria-label="Next vegetable" onClick={()=>setFeature((feature+1)%showcase.length)}>→</button>
             </div>}
           </div>
-          <div className="hero-art" aria-hidden="true">
-            {["tomato", "carrot", "cauliflower", "capsicum", "spinach"].map((id, i) => (
-              <span key={id} className={"float-veg v" + i}><VegArt id={id} name={id} size={74} /></span>
-            ))}
-          </div>
+          {pick && <div className="harvest" key={pick.id}>
+            <div className="fruit">{pick.image?<img src={pick.image} alt="" width="242" height="242"/>:<VegArt id={pick.id} name={pick.name} size={210}/>}</div>
+            <div className="harvest-details" aria-live="polite"><small>FIELD TO FAMILY · {feature%showcase.length+1} / {showcase.length}</small>
+            <h2>{pick.name}</h2><p>₹{pick.price} / {pick.unit}</p></div>
+            {pick.available?<div className="quick-buy"><button aria-label={"Less "+pick.name} disabled={!cart[pick.id]} onClick={()=>bump(pick,-1)}>−</button><span>{cart[pick.id]||0} {pick.unit}</span><button aria-label={"Add "+pick.name} onClick={()=>bump(pick,1)}>+</button></div>:<p>Out of stock</p>}
+          </div>}
         </div>
         <HeroScene />
       </section>

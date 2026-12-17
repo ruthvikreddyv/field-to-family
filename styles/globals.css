@@ -383,3 +383,24 @@ body::after{background-image:repeating-radial-gradient(ellipse at 20% 40%,transp
 .produce-pick img{border-radius:50%;object-fit:cover;background:white}
 .produce-pick button:hover{background:#fbc672;color:#19372b}
 @media(max-width:480px){.produce-pick{gap:6px}.produce-pick a{max-width:60%;overflow-wrap:anywhere}}
+
+.rv-bar{width:100%;box-sizing:border-box;background:#102e23;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px clamp(14px,5vw,92px);font:600 13px/1.2 system-ui,sans-serif;position:relative;z-index:12;letter-spacing:.01em}
+.rv-bar>span{display:inline-flex;align-items:center;gap:10px}
+.rv-bar>span:before{content:"";display:inline-block;width:12px;height:12px;background:#ffdd95;border-radius:50% 50% 0 50%;transform:rotate(-45deg)}
+.rv-bar>a{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:8px 17px;border-radius:40px;background:#ffdd95;color:#0b141e;font:700 13px/1.25 system-ui,sans-serif;text-decoration:none;transition:background .25s;min-height:32px;box-sizing:border-box}
+.rv-bar>a:hover,.rv-bar>a:focus-visible{background:white;color:#111}
+.rv-bar>a span{transition:translate .25s}.rv-bar>a:hover span{translate:2px -2px}
+@media(max-width:370px){.rv-bar{font-size:12px}.rv-bar>a{padding:8px 12px}}
+
+.hero .hero-in{max-width:1120px;position:relative;z-index:2;gap:26px;padding:46px 5%;align-items:center}
+.hero .hero-copy h1{font:600 clamp(48px,6vw,87px)/1 Georgia,serif;letter-spacing:-.055em}
+.hero .harvest{position:relative;isolation:isolate;display:grid;justify-items:center;text-align:center;background:linear-gradient(155deg,#fff2,#071c16b5);border-radius:48% 48% 28px 28px;border:1px solid #ffffff50;padding:28px 14px;box-shadow:0 30px 50px #00170d55}
+.fruit{width:clamp(152px,19vw,245px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#fff4ce;box-shadow:inset 0 0 0 8px #ffffff90,0 0 0 12px #ffffff15,0 22px 28px #00160b55;margin-bottom:26px}
+.fruit img,.fruit svg{height:100%;width:100%;object-fit:cover;border-radius:50%}
+.harvest-details small{letter-spacing:.12em;color:#ffdf9c}
+.hero .harvest-details h2{font:600 36px/1.1 Georgia,serif;color:white;margin:8px 0}
+.hero .harvest-details p{margin:0;color:#fff}
+.quick-buy{display:flex;gap:24px;align-items:center;font-weight:700;background:#fff5d9;color:#103226;padding:5px;border-radius:40px;margin-top:14px}
+.quick-buy button{background:#163e2b;color:white;border:0;font-size:24px;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.quick-buy button:disabled{opacity:.45}
+@media(prefers-reduced-motion:no-preference){.fruit{animation:pickIn .58s cubic-bezier(.2,.75,.35,1) both}@keyframes pickIn{from{opacity:.3;transform:translateX(45px) rotate(22deg) scale(.6)}}}
