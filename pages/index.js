@@ -106,6 +106,15 @@ export default function Home() {
     return seen;
   }, [products]);
 
+  const [saved,setSaved]=useState([]);
+  const [favourites,setFavourites]=useState(false);
+  const [stockOnly,setStockOnly]=useState(false);
+  useEffect(()=>{try{const ids=JSON.parse(localStorage.getItem('farm-picks')||'[]');if(Array.isArray(ids))setSaved(ids)}catch{}},[]);
+  function remember(id){
+    const ids=saved.includes(id)?saved.filter(k=>k!==id):[...saved,id];
+    setSaved(ids);
+    try{localStorage.setItem('farm-picks',JSON.stringify(ids))}catch{}
+  }
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return categories
@@ -113,12 +122,12 @@ export default function Home() {
       .map((c) => ({
         category: c,
         items: products.filter(
-          (p) => p.category === c &&
+          (p) => p.category === c && (!stockOnly || p.available) && (!favourites || saved.includes(p.id)) &&
             (!q || p.name.toLowerCase().includes(q) || p.hi.includes(q) || p.te.includes(q))
         ),
       }))
       .filter((g) => g.items.length);
-  }, [products, categories, activeCat, query]);
+  }, [products, categories, activeCat, query, stockOnly, favourites, saved]);
 
   function setQty(id, qty) {
     setCart((c) => {
@@ -275,12 +284,13 @@ export default function Home() {
       </div>
 
       <main className="list" id="veg">
+        <div className="farm-options"><button aria-pressed={favourites} onClick={()=>setFavourites(!favourites)}>♥ Saved ({saved.length})</button><button aria-pressed={stockOnly} onClick={()=>setStockOnly(!stockOnly)}>In stock</button><span aria-live="polite">{visible.reduce((n,g)=>n+g.items.length,0)} items</span></div>
         {lastCount > 0 && itemCount === 0 && (
           <button className="again" onClick={orderAgain}>
             <b>Order again</b><span>Your last order · {lastCount} item{lastCount > 1 ? "s" : ""}</span>
           </button>
         )}
-        {visible.length === 0 && <p className="empty">No vegetables match &ldquo;{query}&rdquo;.</p>}
+        {visible.length === 0 && <p className="empty">No matching items. <button onClick={()=>{setFavourites(false);setStockOnly(false);setActiveCat("All");setQuery("")}}>Show everything</button></p>}
         {visible.map((g) => (
           <section key={g.category}>
             <h2>{g.category}<small>{g.items.length}</small></h2>
@@ -292,7 +302,7 @@ export default function Home() {
                     {p.image ? <img src={p.image} alt="" loading="lazy" /> : <VegArt id={p.id} name={p.name} size={60} />}
                   </div>
                   <div className="info">
-                    <div className="nm">{p.name}{CONFIG.popular && CONFIG.popular.includes(p.id) && <i className="tag">Popular</i>}</div>
+                    <div className="nm"><button className="farm-heart" type="button" aria-label={"Save "+p.name} aria-pressed={saved.includes(p.id)} onClick={()=>remember(p.id)}>{saved.includes(p.id)?"♥":"♡"}</button>{p.name}{CONFIG.popular && CONFIG.popular.includes(p.id) && <i className="tag">Popular</i>}</div>
                     <div className="native">{p.te}{p.te && p.hi ? " · " : ""}{p.hi}</div>
                     <div className="pr"><b>₹{p.price}</b> / {p.unit}{!p.available && <em> · Out of stock today</em>}</div>
                   </div>

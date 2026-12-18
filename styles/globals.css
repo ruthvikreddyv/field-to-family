@@ -315,3 +315,12 @@ legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
 .c-btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1.2; }
 .contact-card div { align-items: center; }
 .hero-sec { padding: 11px 16px; font-size: 14.5px; } .hero-cta { padding: 12px 20px; }
+
+.farm-options{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:16px 0;color:#465d49;font-size:14px}
+.farm-options span{margin-left:auto}
+.farm-options button,.farm-heart{padding:10px 15px;border:1px solid #becab8;border-radius:30px;background:#fffdf8;color:#315636;cursor:pointer;font:600 14px inherit}
+.farm-options button[aria-pressed=true]{background:#204a31;color:white}
+.farm-heart{padding:0;width:32px;height:32px;flex:none;margin-right:7px;font:20px/1 system-ui}
+.farm-heart[aria-pressed=true]{background:#ffead9;color:#ad3b12;border-color:#ffcba3}
+.ad-login form,.ad-main>section{box-shadow:0 16px 46px #24412312;border-radius:22px}
+@media(prefers-reduced-motion:no-preference){.farm-heart:hover{transform:scale(1.12)}.farm-options button,.farm-heart{transition:.22s}.list .row:hover{background:#f1f6e9}}

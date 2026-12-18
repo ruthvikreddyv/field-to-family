@@ -163,7 +163,7 @@ export default function Admin() {
         <Head><title>Admin - Field to Family</title><meta name="robots" content="noindex,nofollow" /></Head>
         <main className="ad-login">
           <form onSubmit={login} className="ad-card">
-            <h1>Field to Family admin</h1>
+            <h1>Farm workspace</h1><p>Manage today’s orders, produce and prices.</p>
             <p>Enter the admin password you set in Code.gs.</p>
             <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" autoFocus autoComplete="current-password" />
             {err && <div className="err">{err}</div>}
@@ -192,6 +192,7 @@ export default function Admin() {
       </header>
 
       <main className="ad-main">
+        <div className="farm-options"><button aria-pressed={tab==="orders"&&filter==="Open"} onClick={()=>{setTab("orders");setFilter("Open");setQ("")}}>Open orders · {counts.Open||0}</button><button aria-pressed={tab==="products"} onClick={()=>{setTab("products");setPq("")}}>Catalogue · {rows.length}</button><span>{dirtyCount} unsaved edits</span></div>
         {err && <div className="err">{err}</div>}
         {msg && <div className="ad-ok">{msg}</div>}
 
