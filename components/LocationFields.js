@@ -61,22 +61,24 @@ export default function LocationFields({ form, setForm }) {
         const { latitude, longitude } = pos.coords;
         setForm((f) => ({ ...f, mapLink: `https://maps.google.com/?q=${latitude.toFixed(6)},${longitude.toFixed(6)}` }));
         setNote("Location pinned. Looking up your pincode...");
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 6000);
         try {
-          const ctl = new AbortController();
-          const t = setTimeout(() => ctl.abort(), 6000);
           const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=${latitude}&lon=${longitude}`, { signal: ctl.signal, headers: { "Accept-Language": "en" } });
-          clearTimeout(t);
+          if (!r.ok) throw new Error("Address lookup unavailable");
           const a = (await r.json()).address || {};
           const code = cleanPin(a.postcode);
           const found = lookupPin(code);
-          if (code.length === 6 && !found.ok) { setNote("This location looks outside Hyderabad. We deliver only in Hyderabad."); setLocating(false); return; }
+          if (code.length === 6 && !found.ok) { setNote("This location looks outside Hyderabad. We deliver only in Hyderabad."); return; }
           const where = a.suburb || a.neighbourhood || a.city_district || a.quarter || "";
           setForm((f) => ({ ...f, pincode: code.length === 6 ? code : f.pincode, area: f.area.trim() ? f.area : where }));
           setNote("Location pinned. Please check the pincode and area below.");
-        } catch (e) {
+        } catch {
           setNote("Location pinned. Please type your pincode below.");
+        } finally {
+          clearTimeout(t);
+          setLocating(false);
         }
-        setLocating(false);
       },
       () => { setLocating(false); setNote("Could not get your location. Please allow location access, or just type your address."); },
       { enableHighAccuracy: true, timeout: 10000 }
