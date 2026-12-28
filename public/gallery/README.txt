@@ -1,5 +1,14 @@
-Put your real photos here (JPG, about 1200 px wide, under 300 KB each):
-  farm.jpg      - your farm / fields
-  store.jpg     - your store / packing area
-  delivery.jpg  - delivery bike / packed order
-They appear on the website automatically. Missing files show a drawing instead.
+Field to Family storefront photos
+
+Add the following JPG files to this directory:
+
+  farm.jpg      Farm or fields
+  store.jpg     Shop or packing area
+  delivery.jpg  Delivery vehicle or packed order
+
+Use photos roughly 1200 px wide and aim for under 300 KB each. The website
+shows the matching illustration when a photo is missing or cannot be loaded.
+
+Edit the gallery titles, descriptions, and image paths in lib/config.mjs.
+After adding the photos, open the homepage and check the “Our farm & store”
+section on a phone and a desktop browser.
