@@ -30,6 +30,11 @@ function when(iso) {
   return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
+function isStoreMapLink(value) {
+  if (typeof value !== "string") return false;
+  return /^https:\/\/maps\.google\.com\/\?q=-?\d{1,3}(?:\.\d{1,6})?,-?\d{1,3}(?:\.\d{1,6})?$/.test(value);
+}
+
 export default function Admin() {
   const [pw, setPw] = useState("");
   const [authed, setAuthed] = useState(false);
@@ -62,21 +67,18 @@ export default function Admin() {
     return res;
   }, [apply]);
 
-  async function login(e, saved) {
-    if (e) e.preventDefault();
-    pwRef.current = saved || pw;
+  async function login(e) {
+    e.preventDefault();
+    pwRef.current = pw;
     const res = await call({ action: "list" });
-    if (res.ok) {
-      setAuthed(true);
-      try { sessionStorage.setItem(PW_KEY, pwRef.current); } catch (x) { /* ignore */ }
-    } else {
-      try { sessionStorage.removeItem(PW_KEY); } catch (x) { /* ignore */ }
-    }
+    setPw("");
+    if (res.ok) setAuthed(true);
+    else pwRef.current = "";
   }
 
   useEffect(() => {
-    try { const s = sessionStorage.getItem(PW_KEY); if (s) { setPw(s); login(null, s); } } catch (x) { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Clear passwords stored by earlier versions.
+    try { sessionStorage.removeItem(PW_KEY); } catch { /* storage may be unavailable */ }
   }, []);
 
   // refresh orders every minute while there is nothing unsaved
@@ -226,7 +228,7 @@ export default function Admin() {
                 <div className="ad-links">
                   <a href={"tel:+91" + o.phone}>Call {o.phone}</a>
                   <a href={"https://wa.me/91" + o.phone} target="_blank" rel="noopener noreferrer">WhatsApp customer</a>
-                  {o.mapLink && <a href={o.mapLink} target="_blank" rel="noopener noreferrer">Map</a>}
+                  {isStoreMapLink(o.mapLink) && <a href={o.mapLink} target="_blank" rel="noopener noreferrer">Map</a>}
                 </div>
               </article>
             ))}

@@ -86,9 +86,11 @@ class Sheet {
 const prodSheet = new Sheet([["ID"], ...FALLBACK_PRODUCTS.map((s) => [s.id, true, true, s.category, s.name, s.te, s.hi, s.price, s.unit, ""])]);
 const ordSheet = new Sheet([["Time"]]);
 const sheets = { Products: prodSheet, Orders: ordSheet };
+let adminPassword = null;
 const ctx = {
   SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: () => adminPassword }) },
   Utilities: { sleep() {} },
   Logger: { log() {} },
   ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ t, setMimeType() { return this; } }) },
@@ -107,39 +109,42 @@ assert.equal(getP().length, N - 1); assert.ok(!getP().find((p) => p.id === FALLB
 prodSheet.rows[1][2] = true; prodSheet.rows[2][1] = false; // untick "Show" -> hidden
 assert.equal(getP().length, N - 1); prodSheet.rows[2][1] = true;
 
-const ok = { orderId: "F2F-1", name: "=HYPERLINK(1)", phone: "9014346193", address: "x", area: "y", items: [{ id: "potato", qty: 1.5 }, { id: "fake", qty: 1 }] };
+const ok = { mapLink: "https://maps.google.com/?q=17.500000,78.500000", orderId: "F2F-1", name: "=HYPERLINK(1)", phone: "9014346193", address: "x", area: "y", items: [{ id: "potato", qty: 1.5 }, { id: "fake", qty: 1 }] };
 assert.equal(post(ok).ok, true); assert.equal(orders().length, 1);
 assert.equal(orders()[0][2][0], "'");               // formula neutralised
+assert.equal(orders()[0][6], ok.mapLink);
 assert.equal(orders()[0][9].split("\n").length, 1);
 assert.equal(post(ok).dup, true); assert.equal(orders().length, 1);
 assert.equal(post({ ...ok, orderId: "F2", phone: "123" }).ok, false);
 assert.equal(post({ ...ok, orderId: "F3", website: "spam" }).ok, true); assert.equal(orders().length, 1);
 assert.equal(post({ ...ok, orderId: "F4", items: [{ id: "fake", qty: 1 }] }).ok, false);
-post({ ...ok, orderId: "F5" }); assert.equal(orders().length, 2);
+post({ ...ok, orderId: "F5", mapLink: "https://example.org/" });
+assert.equal(orders().length, 2);
+assert.equal(orders()[1][6], "");
 
 // admin: password rules (default password refuses; set one for the test)
-assert.match(post({ action: "list", pw: "x" }).error, /change ADMIN_PASSWORD/);
-vm.runInContext('ADMIN_PASSWORD = "secret123"', ctx);
+assert.match(post({ action: "list", pw: "x" }).error, /Set ADMIN_PASSWORD/);
+adminPassword = "local-test-password-only";
 assert.equal(post({ action: "list", pw: "nope" }).error, "Wrong password");
-const L = post({ action: "list", pw: "secret123" });
+const L = post({ action: "list", pw: adminPassword });
 assert.equal(L.ok, true); assert.equal(L.products.length, N); assert.equal(L.orders.length, 2);
 assert.equal(L.orders[0].orderId, "F2F-5".replace("F2F-", "F")); // newest first
 assert.equal(L.orders[0].status, "New");
-let r = post({ action: "setStatus", pw: "secret123", orderId: "F5", status: "Delivered" });
+let r = post({ action: "setStatus", pw: adminPassword, orderId: "F5", status: "Delivered" });
 assert.equal(r.orders[0].status, "Delivered");
-assert.equal(post({ action: "setStatus", pw: "secret123", orderId: "F5", status: "bogus" }).ok, false);
+assert.equal(post({ action: "setStatus", pw: adminPassword, orderId: "F5", status: "bogus" }).ok, false);
 // edit price + hide
 const potato = L.products.find((p) => p.id === "potato");
-r = post({ action: "saveProducts", pw: "secret123", products: [{ ...potato, price: 55, show: false }] });
+r = post({ action: "saveProducts", pw: adminPassword, products: [{ ...potato, price: 55, show: false }] });
 assert.equal(r.products.find((p) => p.id === "potato").price, 55);
 assert.ok(!getP().find((p) => p.id === "potato"));            // hidden from public site
-r = post({ action: "saveProducts", pw: "secret123", products: [{ ...potato, price: 55, show: true }] });
+r = post({ action: "saveProducts", pw: adminPassword, products: [{ ...potato, price: 55, show: true }] });
 assert.equal(getP().find((p) => p.id === "potato").price, 55);
 // add new + delete
-r = post({ action: "saveProducts", pw: "secret123", products: [{ id: "drumstick-123", name: "Drumstick", te: "మునగకాయ", hi: "सहजन", category: "Gourds", price: 80, unit: "kg", show: true }] });
+r = post({ action: "saveProducts", pw: adminPassword, products: [{ id: "drumstick-123", name: "Drumstick", te: "మునగకాయ", hi: "सहजन", category: "Gourds", price: 80, unit: "kg", show: true }] });
 assert.equal(getP().length, N + 1); assert.equal(r.products.length, N + 1);
-assert.equal(post({ action: "saveProducts", pw: "secret123", products: [{ id: "bad", name: "Bad", price: 0, show: true }] }).ok, false);
-r = post({ action: "deleteProduct", pw: "secret123", id: "drumstick-123" });
+assert.equal(post({ action: "saveProducts", pw: adminPassword, products: [{ id: "bad", name: "Bad", price: 0, show: true }] }).ok, false);
+r = post({ action: "deleteProduct", pw: adminPassword, id: "drumstick-123" });
 assert.equal(getP().length, N);
 prodSheet.typed = true;                                 // simulate a Sheets "table" with typed columns
 // addMissingProducts: older sheet gets only the new items

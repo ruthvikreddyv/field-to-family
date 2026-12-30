@@ -1,6 +1,6 @@
 /**
  * Field to Family - Google Sheet backend (free).
- * 1) Change ADMIN_PASSWORD below.  2) Run setupSheets once.
+ * 1) Set ADMIN_PASSWORD in Apps Script project Script properties (at least 16 characters).  2) Run setupSheets once.
  * 3) Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * After editing this file later: Deploy > Manage deployments > pencil > New version > Deploy.
  *
@@ -8,8 +8,6 @@
  * Orders tab   : every order is added here automatically.
  * Admin page   : https://YOUR-SITE/admin  (uses ADMIN_PASSWORD)
  */
-
-var ADMIN_PASSWORD = "change-this-password";
 
 var PRODUCT_HEADERS = ["ID", "Show on website", "In stock", "Category", "Name", "Telugu", "Hindi", "Price", "Unit", "Image URL"];
 var ORDER_HEADERS = ["Time", "Order ID", "Name", "Phone", "Address", "Area", "Map link", "Slot", "Payment", "Items", "Total (Rs)", "Notes", "Status"];
@@ -834,15 +832,24 @@ function clean_(s, n) {
   return s;
 }
 
+function mapLink_(value) {
+  if (typeof value !== "string") return "";
+  var match = /^https:\/\/maps\.google\.com\/\?q=(-?\d{1,3}(?:\.\d{1,6})?),(-?\d{1,3}(?:\.\d{1,6})?)$/.exec(value);
+  return match && Math.abs(Number(match[1])) <= 90 && Math.abs(Number(match[2])) <= 180 ? value : "";
+}
+
 function stepFor_(unit) { return String(unit).toLowerCase() === "kg" ? 0.5 : 1; }
 
 function doPost(e) {
   try {
-    var d = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    var input = (e && e.postData && e.postData.contents) || "";
+    if (!input || input.length > 150000) return json_({ ok: false, error: "Invalid request" });
+    var d = JSON.parse(input);
+    if (!d || typeof d !== "object" || Array.isArray(d)) return json_({ ok: false, error: "Invalid request" });
     if (d.action) return admin_(d);
     return order_(d);
   } catch (err) {
-    return json_({ ok: false, error: String(err) });
+    return json_({ ok: false, error: "Invalid request" });
   }
 }
 
@@ -853,18 +860,20 @@ function order_(d) {
   try {
     if (d.website) return json_({ ok: true });      // honeypot: bots fill this
     var phone = String(d.phone || "").replace(/\D/g, "").slice(-10);
-    if (!d.orderId || !/^[6-9]\d{9}$/.test(phone) || !d.items || !d.items.length || d.items.length > 60)
+    if (!d.orderId || !/^[6-9]\d{9}$/.test(phone) || !Array.isArray(d.items) || !d.items.length || d.items.length > 60)
       return json_({ ok: false, error: "bad order" });
 
-    var byId = {};
+    var byId = Object.create(null);
     readProducts_().forEach(function (p) { byId[p.id] = p; });
     var lines = [], sub = 0;
     d.items.forEach(function (it) {
-      var p = byId[String(it.id)];
+      if (!it || typeof it.id !== "string") return;
+      var p = byId[it.id];
       var q = Number(it.qty);
       if (!p || !(q > 0) || q > 99) return;
       var st = stepFor_(p.unit);
       q = Math.round(q / st) * st;
+      if (q <= 0) return;
       var lt = Math.round(p.price * q * 100) / 100;
       sub += lt;
       lines.push(p.name + " " + q + " " + p.unit + " = Rs " + lt);
@@ -884,7 +893,7 @@ function order_(d) {
     }
     sh.appendRow([
       new Date(), oid, clean_(d.name, 80), "'" + phone, clean_(d.address, 250), clean_(d.area, 60),
-      clean_(d.mapLink, 200), clean_(d.slot, 40), clean_(d.payment, 40),
+      mapLink_(d.mapLink), clean_(d.slot, 40), clean_(d.payment, 40),
       lines.join("\n"), total + (sub < MIN_ORDER ? "  (below minimum)" : ""),
       clean_(d.notes, 300), "New"
     ]);
@@ -896,9 +905,13 @@ function order_(d) {
 
 /* ---------------- admin ---------------- */
 function admin_(d) {
-  if (ADMIN_PASSWORD === "change-this-password" || String(ADMIN_PASSWORD).length < 6)
-    return json_({ ok: false, error: "Open Code.gs in Apps Script, change ADMIN_PASSWORD (6+ characters), then deploy a New version." });
-  if (String(d.pw) !== ADMIN_PASSWORD) { Utilities.sleep(1500); return json_({ ok: false, error: "Wrong password" }); }
+  var password = PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD");
+  if (!password || password.length < 16 || password === "change-this-password")
+    return json_({ ok: false, error: "Set ADMIN_PASSWORD (at least 16 characters) in Apps Script project Script properties." });
+  if (typeof d.pw !== "string" || d.pw !== password) {
+    Utilities.sleep(1500);
+    return json_({ ok: false, error: "Wrong password" });
+  }
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -923,7 +936,7 @@ function readOrders_() {
   return v.reverse().map(function (r) {
     return {
       time: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), orderId: String(r[1]), name: String(r[2]),
-      phone: String(r[3]).replace(/\D/g, "").slice(-10), address: String(r[4]), area: String(r[5]), mapLink: String(r[6]),
+      phone: String(r[3]).replace(/\D/g, "").slice(-10), address: String(r[4]), area: String(r[5]), mapLink: mapLink_(r[6]),
       slot: String(r[7]), payment: String(r[8]), items: String(r[9]), total: String(r[10]), notes: String(r[11]),
       status: String(r[12] || "New")
     };

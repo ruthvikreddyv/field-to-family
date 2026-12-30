@@ -18,7 +18,7 @@ Open [localhost:3000](http://localhost:3000). Run `npm test` for basket and chec
 ## Connect a shop spreadsheet
 
 1. Create a Google Sheet and open **Extensions → Apps Script**. Paste [Code.gs](google-apps-script/Code.gs) into the editor.
-2. Replace the default `ADMIN_PASSWORD` in your Apps Script copy. Run `setupSheets` and grant the script permission to create the **Products** and **Orders** tabs.
+2. In Apps Script, open **Project Settings → Script properties** and set `ADMIN_PASSWORD` to a new random password of at least 16 characters. Run `setupSheets` and grant the script permission to create the **Products** and **Orders** tabs.
 3. Deploy the script as a web app. Choose **Execute as me** and **Anyone** for access. Copy the web app URL ending in `/exec` into `sheetUrl` in [lib/config.mjs](lib/config.mjs).
 4. Review the order phone number, contact details, delivery settings, and payment options in the same config. Deploy the current branch through Vercel.
 5. Place an order using test contact details. Check the WhatsApp draft and match its reference with the Orders tab. Sending the WhatsApp message requires the customer to tap **Send**.
@@ -36,4 +36,4 @@ When updating an existing sheet, review `updateProducts` before running it. It c
 | Change delivery terms or contact details | Edit [lib/config.mjs](lib/config.mjs). Keep checkout and Apps Script pricing aligned. |
 | Audit basket and pincode logic | See [lib/order.mjs](lib/order.mjs) and [lib/pincodes.mjs](lib/pincodes.mjs). |
 
-Restrict access to the Sheet because the Orders tab contains customer contact and delivery details. Keep the real admin password in your Apps Script project. The site has no customer OTP verification and does not collect payment online.
+Restrict access to the Sheet because the Orders tab contains customer contact and delivery details. Keep the admin password in Script properties. The admin page keeps it in memory only, so a reload requires signing in again. The site has no customer OTP verification and does not collect payment online.
