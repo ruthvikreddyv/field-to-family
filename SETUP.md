@@ -9,7 +9,7 @@ sending needs the paid WhatsApp Business API.) The Sheet row is saved automatica
 ## Part 1 - Google Sheet (10 minutes, one time)
 1. Go to sheets.google.com, create a blank sheet, name it "Field to Family".
 2. Menu: Extensions > Apps Script.
-3. Delete everything in the editor, open `google-apps-script/Code.gs` from this folder, copy all, paste, click Save.
+3. Open `google-apps-script/Code.gs`, paste it into the Apps Script editor, and save. In **Project Settings → Script properties**, add `ADMIN_PASSWORD` with a new random password of at least 16 characters.
 4. In the function dropdown at the top choose `setupSheets`, click Run. Allow permissions
    (Advanced > Go to project (unsafe) > Allow - it is your own script).
    Two tabs appear: Products (30 vegetables) and Orders.
@@ -18,15 +18,7 @@ sending needs the paid WhatsApp Business API.) The Sheet row is saved automatica
 6. Open `lib/config.mjs` and paste the URL between the quotes of `sheetUrl: ""`.
 
 ## Part 2 - Put it on the website
-Replace the old project files with this folder's contents, then in PowerShell:
-```
-git add -A
-git commit -m "Simple WhatsApp ordering site"
-git push --force origin main
-```
-A force push overwrites the old Supabase version. Vercel redeploys by itself.
-You do not need any Environment Variables now, so you can delete the old ones.
-Test: open https://field-to-family.vercel.app, place a test order, check the Orders tab.
+Connect the existing GitHub repository to Vercel and deploy its `main` branch. To verify the setup, place a test order using fictional contact details and check the Orders tab. The updated Apps Script takes effect when you publish a new version under its existing deployment.
 
 ## Daily use (no code, no redeploy)
 - Change price: edit the Price cell in the Products tab.
@@ -47,7 +39,7 @@ Deploy > Manage deployments > pencil > Version: New version > Deploy (the URL st
 - Keep recovery-codes.txt out of Git (it is in .gitignore).
 
 ## Admin page
-Open your-site/admin. Before first use, change ADMIN_PASSWORD at the top of Code.gs, then Deploy > Manage deployments > pencil > New version > Deploy.
+Open `/admin` on your storefront and enter the password from Script properties. A page reload requires signing in again.
 
 ## Updating an existing Sheet to the newest Code.gs
 Paste the new Code.gs, run `updateProducts` once (removes old non-veg rows, adds new items, keeps your prices), then Deploy > Manage deployments > pencil > New version > Deploy.
