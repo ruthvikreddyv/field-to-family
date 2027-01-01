@@ -19,11 +19,13 @@ Open [localhost:3000](http://localhost:3000). Run `npm test` for basket and chec
 
 1. Create a Google Sheet and open **Extensions → Apps Script**. Paste [Code.gs](google-apps-script/Code.gs) into the editor.
 2. In Apps Script, open **Project Settings → Script properties** and set `ADMIN_PASSWORD` to a new random password of at least 16 characters. Run `setupSheets` and grant the script permission to create the **Products** and **Orders** tabs.
-3. Deploy the script as a web app. Choose **Execute as me** and **Anyone** for access. Copy the web app URL ending in `/exec` into `sheetUrl` in [lib/config.mjs](lib/config.mjs).
+3. Deploy the script as a web app. Choose **Execute as me** and **Anyone** for access. Copy the web app URL ending in `/exec` into the Vercel environment variable `NEXT_PUBLIC_FIELD_TO_FAMILY_APPS_SCRIPT_URL`. Redeploy after setting it.
 4. Review the order phone number, contact details, delivery settings, and payment options in the same config. Deploy the current branch through Vercel.
 5. Place an order using test contact details. Check the WhatsApp draft and match its reference with the Orders tab. Sending the WhatsApp message requires the customer to tap **Send**.
 
 When updating an existing sheet, review `updateProducts` before running it. It can remove old non-vegetarian rows and add produce items. Keep a copy of the sheet first. After editing the Apps Script, deploy a new version under the existing deployment to retain its URL.
+
+Without a valid Apps Script deployment URL, the storefront uses its built-in catalog and still opens WhatsApp at checkout. The spreadsheet-backed catalog, order log, and admin portal need the deployment URL. Use the web app URL from Apps Script, since a spreadsheet edit URL cannot serve the order API.
 
 ## Run the shop
 

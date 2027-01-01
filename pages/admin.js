@@ -6,7 +6,7 @@ const PW_KEY = "f2f_admin_pw";
 const UNITS = ["kg", "bunch", "piece", "dozen", "packet"];
 
 async function api(body) {
-  if (!CONFIG.sheetUrl) return { ok: false, error: "sheetUrl is empty in lib/config.mjs" };
+  if (!CONFIG.sheetUrl) return { ok: false, error: "The order dashboard needs a valid Apps Script web app URL ending in /exec." };
   try {
     const r = await fetch(CONFIG.sheetUrl, {
       method: "POST",
@@ -166,10 +166,16 @@ export default function Admin() {
         <main className="ad-login">
           <form onSubmit={login} className="ad-card">
             <h1>Farm workspace</h1><p>Manage today’s orders, produce and prices.</p>
-            <p>Enter the admin password you set in Code.gs.</p>
-            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" autoFocus autoComplete="current-password" />
-            {err && <div className="err">{err}</div>}
-            <button className="primary" disabled={busy || !pw}>{busy ? "Checking..." : "Open admin"}</button>
+            {CONFIG.sheetUrl ? (
+              <>
+                <p>Enter the admin password from Apps Script properties.</p>
+                <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" autoFocus autoComplete="current-password" />
+                {err && <div className="err" role="alert">{err}</div>}
+                <button className="primary" disabled={busy || !pw}>{busy ? "Checking..." : "Open admin"}</button>
+              </>
+            ) : (
+              <p role="status">The order dashboard is waiting for an Apps Script connection. Customers can still order on WhatsApp.</p>
+            )}
           </form>
         </main>
       </>

@@ -189,11 +189,12 @@ export default function Home() {
       };
       try {
         const body = JSON.stringify(payload);
-        // Two independent routes; the Sheet ignores the duplicate by order ID.
+        // A successful beacon already queued the request, so only use fetch as a fallback.
+        let queued = false;
         try {
-          if (navigator.sendBeacon) navigator.sendBeacon(CONFIG.sheetUrl, new Blob([body], { type: "text/plain;charset=UTF-8" }));
+          if (navigator.sendBeacon) queued = navigator.sendBeacon(CONFIG.sheetUrl, new Blob([body], { type: "text/plain;charset=UTF-8" }));
         } catch (e) { /* fall through to fetch */ }
-        fetch(CONFIG.sheetUrl, {
+        if (!queued) fetch(CONFIG.sheetUrl, {
           method: "POST",
           mode: "no-cors",
           keepalive: true,
@@ -378,7 +379,7 @@ export default function Home() {
             {step === "basket" && "Your basket"}
             {step === "details" && "Delivery details"}
             {step === "review" && "Review & send"}
-            {step === "done" && "Order sent"}
+            {step === "done" && "Finish in WhatsApp"}
           </h3>
           <button className="x" onClick={() => setDrawer(false)} aria-label="Close">×</button>
         </div>

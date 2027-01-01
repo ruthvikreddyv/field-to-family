@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { CONFIG } from "../lib/config.mjs";
+import { CONFIG, appsScriptEndpoint } from "../lib/config.mjs";
 import { FALLBACK_PRODUCTS } from "../lib/catalog.mjs";
 import * as O from "../lib/order.mjs";
 import { suggest, lookupPin, cleanPin, PINCODES } from "../lib/pincodes.mjs";
+
+const validEndpoint = "https://script.google.com/macros/s/demo_deployment-1/exec";
+assert.equal(appsScriptEndpoint(validEndpoint), validEndpoint);
+assert.equal(appsScriptEndpoint("https://docs.google.com/spreadsheets/d/example/edit"), "");
+assert.equal(appsScriptEndpoint("https://script.google.com/macros/s/example/dev"), "");
+assert.equal(appsScriptEndpoint("https://script.google.com.example.org/macros/s/example/exec"), "");
 
 const products = FALLBACK_PRODUCTS.map((p) => ({ ...p, available: true, image: "" }));
 const N = products.length;
