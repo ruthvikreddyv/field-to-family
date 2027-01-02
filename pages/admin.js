@@ -44,7 +44,7 @@ export default function Admin() {
   const [tab, setTab] = useState("orders");
   const [rows, setRows] = useState([]);          // editable products
   const [orders, setOrders] = useState([]);
-  const [statuses, setStatuses] = useState(["New", "Confirmed", "Out for delivery", "Delivered", "Cancelled"]);
+  const [statuses, setStatuses] = useState(["Pending WhatsApp", "New", "Confirmed", "Out for delivery", "Delivered", "Cancelled"]);
   const [filter, setFilter] = useState("Open");
   const [q, setQ] = useState("");
   const [pq, setPq] = useState("");
@@ -113,7 +113,6 @@ export default function Admin() {
   }, [orders, filter, q]);
 
   function setStatus(o, status) {
-    setOrders((list) => list.map((x) => (x.orderId === o.orderId ? { ...x, status } : x)));
     call({ action: "setStatus", orderId: o.orderId, status }, "Order " + o.orderId + " marked " + status);
   }
 
@@ -213,6 +212,7 @@ export default function Admin() {
                 </button>
               ))}
             </div>
+            <p className="hint">Match pending requests with incoming WhatsApp messages by order ID before confirming.</p>
             <input className="search" placeholder="Search name, phone, order ID, area" value={q} onChange={(e) => setQ(e.target.value)} />
             {!shownOrders.length && <p className="empty">{busy ? "Loading..." : "No orders here."}</p>}
             {shownOrders.map((o) => (

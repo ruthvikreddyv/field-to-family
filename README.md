@@ -27,6 +27,8 @@ When updating an existing sheet, review `updateProducts` before running it. It c
 
 Without a valid Apps Script deployment URL, the storefront uses its built-in catalog and still opens WhatsApp at checkout. The spreadsheet-backed catalog, order log, and admin portal need the deployment URL. Use the web app URL from Apps Script, since a spreadsheet edit URL cannot serve the order API.
 
+The optional order log records a checkout as **Pending WhatsApp** when the customer opens the chat. Match the order ID to the incoming WhatsApp message before marking the request **Confirmed**. A WhatsApp order can still arrive if the sheet write fails. Existing order statuses are preserved.
+
 ## Run the shop
 
 | Task | Where to do it |

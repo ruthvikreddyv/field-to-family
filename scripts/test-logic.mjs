@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { createHash } from "node:crypto";
 import { CONFIG, appsScriptEndpoint } from "../lib/config.mjs";
 import { FALLBACK_PRODUCTS } from "../lib/catalog.mjs";
 import * as O from "../lib/order.mjs";
@@ -32,7 +33,7 @@ assert.equal(O.cartLines({ mint: 1 }, products).length, 0);
 // phone / id
 assert.equal(O.normalisePhone("+91 90143 46193"), "9014346193");
 assert.ok(O.isValidMobile("9014346193")); assert.ok(!O.isValidMobile("1234567890")); assert.ok(!O.isValidMobile("90143"));
-assert.match(O.makeOrderId(new Date(2026, 9, 20), () => 0.5), /^F2F-261020-\d{4}$/);
+assert.equal(O.makeOrderId(new Date(2026, 9, 20), new Uint8Array(8).fill(10)), "F2F-261020-0A0A0A0A0A0A0A0A");
 // message + link
 lines.find((l) => l.id === "potato").qty = 5; lines.find((l) => l.id === "potato").lineTotal = veg("potato").price * 5;
 const totals = O.priceBreakdown(lines.reduce((s, l) => s + l.lineTotal, 0), CONFIG);
@@ -83,6 +84,16 @@ class Sheet {
       setValues: (v) => v.forEach((row, i) => { me.rows[r - 1 + i] = me.rows[r - 1 + i] || []; row.forEach((x, j) => { me.rows[r - 1 + i][c - 1 + j] = x; }); }),
       setValue: (x) => { me.rows[r - 1][c - 1] = x; },
       getValue: () => me.rows[r - 1][c - 1],
+      createTextFinder(needle) {
+        return {
+          matchEntireCell() { return this; },
+          matchCase() { return this; },
+          findNext() {
+            const offset = me.rows.slice(r - 1, r - 1 + nr).findIndex((row) => row[c - 1] === needle);
+            return offset < 0 ? null : { getRow: () => r + offset };
+          },
+        };
+      },
       insertCheckboxes() { if (me.typed) throw new Error("This operation is not allowed on cells in typed columns."); },
     };
   }
@@ -94,10 +105,16 @@ const ordSheet = new Sheet([["Time"]]);
 const sheets = { Products: prodSheet, Orders: ordSheet };
 let adminPassword = null;
 const ctx = {
-  SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] }) },
+  SpreadsheetApp: { flush() {}, getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheets[n] }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => adminPassword }) },
-  Utilities: { sleep() {} },
+  Utilities: {
+    sleep() {},
+    DigestAlgorithm: { SHA_256: "sha256" },
+    Charset: { UTF_8: "utf8" },
+    computeDigest: (algorithm, value, charset) => createHash(algorithm).update(value, charset).digest(),
+    base64EncodeWebSafe: (bytes) => bytes.toString("base64url"),
+  },
   Logger: { log() {} },
   ContentService: { MimeType: { JSON: "json" }, createTextOutput: (t) => ({ t, setMimeType() { return this; } }) },
   JSON, String, Number, Math, Date, Error, Array,
@@ -115,16 +132,20 @@ assert.equal(getP().length, N - 1); assert.ok(!getP().find((p) => p.id === FALLB
 prodSheet.rows[1][2] = true; prodSheet.rows[2][1] = false; // untick "Show" -> hidden
 assert.equal(getP().length, N - 1); prodSheet.rows[2][1] = true;
 
-const ok = { mapLink: "https://maps.google.com/?q=17.500000,78.500000", orderId: "F2F-1", name: "=HYPERLINK(1)", phone: "9014346193", address: "x", area: "y", items: [{ id: "potato", qty: 1.5 }, { id: "fake", qty: 1 }] };
-assert.equal(post(ok).ok, true); assert.equal(orders().length, 1);
+const ok = { mapLink: "https://maps.google.com/?q=17.500000,78.500000", orderId: "F2F-261020-0001", name: "=HYPERLINK(1)", phone: "9014346193", address: "x", area: "y", items: [{ id: "potato", qty: 10 }] };
+assert.equal(post(ok).status, "Pending WhatsApp"); assert.equal(orders().length, 1);
 assert.equal(orders()[0][2][0], "'");               // formula neutralised
 assert.equal(orders()[0][6], ok.mapLink);
 assert.equal(orders()[0][9].split("\n").length, 1);
 assert.equal(post(ok).dup, true); assert.equal(orders().length, 1);
-assert.equal(post({ ...ok, orderId: "F2", phone: "123" }).ok, false);
-assert.equal(post({ ...ok, orderId: "F3", website: "spam" }).ok, true); assert.equal(orders().length, 1);
-assert.equal(post({ ...ok, orderId: "F4", items: [{ id: "fake", qty: 1 }] }).ok, false);
-post({ ...ok, orderId: "F5", mapLink: "https://example.org/" });
+assert.equal(post({ ...ok, address: "different" }).ok, false);
+assert.equal(post({ ...ok, orderId: "F2F-261020-0002", phone: "123" }).ok, false);
+assert.equal(post({ ...ok, orderId: "F2F-261020-0003", website: "spam" }).ok, true);
+assert.equal(post({ ...ok, orderId: "F2F-261020-0004", items: [...ok.items, { id: "fake", qty: 1 }] }).ok, false);
+assert.equal(post({ ...ok, orderId: "F2F-261020-0004", items: [{ id: "potato", qty: 0.5 }] }).ok, false);
+assert.equal(post({ ...ok, orderId: "F2F-261020-0004", items: [{ id: "potato", qty: 10.25 }] }).ok, false);
+assert.equal(orders().length, 1);
+post({ ...ok, orderId: "F2F-261020-0000000000000005", mapLink: "https://example.org/" });
 assert.equal(orders().length, 2);
 assert.equal(orders()[1][6], "");
 
@@ -134,11 +155,11 @@ adminPassword = "local-test-password-only";
 assert.equal(post({ action: "list", pw: "nope" }).error, "Wrong password");
 const L = post({ action: "list", pw: adminPassword });
 assert.equal(L.ok, true); assert.equal(L.products.length, N); assert.equal(L.orders.length, 2);
-assert.equal(L.orders[0].orderId, "F2F-5".replace("F2F-", "F")); // newest first
-assert.equal(L.orders[0].status, "New");
-let r = post({ action: "setStatus", pw: adminPassword, orderId: "F5", status: "Delivered" });
+assert.equal(L.orders[0].orderId, "F2F-261020-0000000000000005"); // newest first
+assert.equal(L.orders[0].status, "Pending WhatsApp");
+let r = post({ action: "setStatus", pw: adminPassword, orderId: "F2F-261020-0000000000000005", status: "Delivered" });
 assert.equal(r.orders[0].status, "Delivered");
-assert.equal(post({ action: "setStatus", pw: adminPassword, orderId: "F5", status: "bogus" }).ok, false);
+assert.equal(post({ action: "setStatus", pw: adminPassword, orderId: "F2F-261020-0000000000000005", status: "bogus" }).ok, false);
 // edit price + hide
 const potato = L.products.find((p) => p.id === "potato");
 r = post({ action: "saveProducts", pw: adminPassword, products: [{ ...potato, price: 55, show: false }] });

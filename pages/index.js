@@ -449,7 +449,7 @@ export default function Home() {
 
           {step === "review" && order && (
             <>
-              <p className="hint">This is the message that will be sent to us on WhatsApp. Check it, then tap the green button.</p>
+              <p className="hint">Check your order details. The green button opens this draft in WhatsApp.</p>
               <pre className="msg">{order.message}</pre>
             </>
           )}

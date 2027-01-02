@@ -5,13 +5,14 @@
  * After editing this file later: Deploy > Manage deployments > pencil > New version > Deploy.
  *
  * Products tab : untick the box -> the vegetable disappears from the website.
- * Orders tab   : every order is added here automatically.
+ * Orders tab   : checkouts are logged as pending WhatsApp requests.
  * Admin page   : https://YOUR-SITE/admin  (uses ADMIN_PASSWORD)
  */
 
 var PRODUCT_HEADERS = ["ID", "Show on website", "In stock", "Category", "Name", "Telugu", "Hindi", "Price", "Unit", "Image URL"];
-var ORDER_HEADERS = ["Time", "Order ID", "Name", "Phone", "Address", "Area", "Map link", "Slot", "Payment", "Items", "Total (Rs)", "Notes", "Status"];
-var STATUSES = ["New", "Confirmed", "Out for delivery", "Delivered", "Cancelled"];
+var ORDER_HEADERS = ["Time", "Order ID", "Name", "Phone", "Address", "Area", "Map link", "Slot", "Payment", "Items", "Total (Rs)", "Notes", "Status", "Request digest"];
+var PENDING_STATUS = "Pending WhatsApp";
+var STATUSES = [PENDING_STATUS, "New", "Confirmed", "Out for delivery", "Delivered", "Cancelled"];
 var MIN_ORDER = 150, FREE_ABOVE = 299, DELIVERY_FEE = 30;
 
 var SEED = [
@@ -855,51 +856,70 @@ function doPost(e) {
 
 /* ---------------- customer order ---------------- */
 function order_(d) {
+  if (d.website) return json_({ ok: true });
+  var oid = d.orderId;
+  var phone = String(d.phone || "").replace(/\D/g, "").slice(-10);
+  var name = clean_(d.name, 80), address = clean_(d.address, 250), area = clean_(d.area, 60);
+  if (typeof oid !== "string" || !/^F2F-\d{6}-(?:\d{4}|[A-F0-9]{16})$/.test(oid) ||
+      !/^[6-9]\d{9}$/.test(phone) || !name || !address || !area ||
+      !Array.isArray(d.items) || !d.items.length || d.items.length > 60) {
+    return json_({ ok: false, error: "Invalid order request" });
+  }
+
+  var seen = Object.create(null);
+  for (var i = 0; i < d.items.length; i++) {
+    var item = d.items[i];
+    if (!item || typeof item.id !== "string" || seen[item.id] ||
+        typeof item.qty !== "number" || !Number.isFinite(item.qty) || item.qty <= 0 || item.qty > 99) {
+      return json_({ ok: false, error: "Invalid order items" });
+    }
+    seen[item.id] = true;
+  }
+  var details = [name, phone, address, area, mapLink_(d.mapLink), clean_(d.slot, 40),
+                 clean_(d.payment, 40), clean_(d.notes, 300)];
+  var items = d.items.map(function (item) { return [item.id, item.qty]; }).sort();
+  var digest = "sha256:" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, JSON.stringify([details, items]), Utilities.Charset.UTF_8
+  ));
   var lock = LockService.getScriptLock();
-  var locked = false;
+  lock.waitLock(20000);
   try {
-    if (d.website) return json_({ ok: true });      // honeypot: bots fill this
-    var phone = String(d.phone || "").replace(/\D/g, "").slice(-10);
-    if (!d.orderId || !/^[6-9]\d{9}$/.test(phone) || !Array.isArray(d.items) || !d.items.length || d.items.length > 60)
-      return json_({ ok: false, error: "bad order" });
+    var sh = ss_().getSheetByName("Orders");
+    if (!sh) { setupSheets(); sh = ss_().getSheetByName("Orders"); }
+    var last = sh.getLastRow();
+    var found = last > 1 && sh.getRange(2, 2, last - 1, 1).createTextFinder(oid)
+      .matchEntireCell(true).matchCase(true).findNext();
+    if (found) {
+      var oldDigest = sh.getRange(found.getRow(), ORDER_HEADERS.length).getValue();
+      if (oldDigest === digest) return json_({ ok: true, dup: true });
+      return json_({ ok: false, error: "Order reference already exists. Please start a new checkout." });
+    }
 
     var byId = Object.create(null);
     readProducts_().forEach(function (p) { byId[p.id] = p; });
-    var lines = [], sub = 0;
-    d.items.forEach(function (it) {
-      if (!it || typeof it.id !== "string") return;
-      var p = byId[it.id];
-      var q = Number(it.qty);
-      if (!p || !(q > 0) || q > 99) return;
-      var st = stepFor_(p.unit);
-      q = Math.round(q / st) * st;
-      if (q <= 0) return;
-      var lt = Math.round(p.price * q * 100) / 100;
-      sub += lt;
-      lines.push(p.name + " " + q + " " + p.unit + " = Rs " + lt);
-    });
-    if (!lines.length) return json_({ ok: false, error: "no valid items" });
-    var total = sub + (sub >= FREE_ABOVE ? 0 : DELIVERY_FEE);
-
-    lock.waitLock(20000); locked = true;
-    var sh = ss_().getSheetByName("Orders");
-    if (!sh) { setupSheets(); sh = ss_().getSheetByName("Orders"); }
-    var oid = clean_(d.orderId, 30);
-    var last = sh.getLastRow();
-    if (last > 1) {
-      var from = Math.max(2, last - 200);
-      var ids = sh.getRange(from, 2, last - from + 1, 1).getValues();
-      for (var i = 0; i < ids.length; i++) if (ids[i][0] === oid) return json_({ ok: true, dup: true });
+    var lines = [], subtotalCents = 0;
+    for (var j = 0; j < d.items.length; j++) {
+      var line = d.items[j], p = byId[line.id];
+      if (!p || line.qty % stepFor_(p.unit) !== 0) {
+        return json_({ ok: false, error: "An order item is unavailable or has an invalid quantity" });
+      }
+      var cents = Math.round(p.price * line.qty * 100);
+      subtotalCents += cents;
+      lines.push(p.name + " " + line.qty + " " + p.unit + " = Rs " + cents / 100);
+    }
+    if (subtotalCents < MIN_ORDER * 100) return json_({ ok: false, error: "Minimum order is Rs " + MIN_ORDER });
+    var total = subtotalCents / 100 + (subtotalCents >= FREE_ABOVE * 100 ? 0 : DELIVERY_FEE);
+    if (sh.getRange(1, ORDER_HEADERS.length).getValue() !== ORDER_HEADERS[13]) {
+      sh.getRange(1, ORDER_HEADERS.length).setValue(ORDER_HEADERS[13]);
     }
     sh.appendRow([
-      new Date(), oid, clean_(d.name, 80), "'" + phone, clean_(d.address, 250), clean_(d.area, 60),
-      mapLink_(d.mapLink), clean_(d.slot, 40), clean_(d.payment, 40),
-      lines.join("\n"), total + (sub < MIN_ORDER ? "  (below minimum)" : ""),
-      clean_(d.notes, 300), "New"
+      new Date(), oid, details[0], "'" + phone, details[2], details[3], details[4], details[5],
+      details[6], lines.join("\n"), total, details[7], PENDING_STATUS, digest
     ]);
-    return json_({ ok: true, total: total });
+    SpreadsheetApp.flush();
+    return json_({ ok: true, total: total, status: PENDING_STATUS });
   } finally {
-    if (locked) { try { lock.releaseLock(); } catch (x) {} }
+    lock.releaseLock();
   }
 }
 
